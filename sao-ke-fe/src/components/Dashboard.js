@@ -30,6 +30,16 @@ const Dashboard = ({ data }) => {
     }
   }, [data]);
 
+  const parseAmount = (value) => {
+    if (value === null || value === undefined) return 0;
+    if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+    if (typeof value !== "string") return 0;
+
+    const cleaned = value.replace(/[\,\s₫]/g, "");
+    const parsed = parseFloat(cleaned);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+
   const calculateStats = () => {
     try {
       console.log("Calculating stats for", data.length, "records");
@@ -39,37 +49,29 @@ const Dashboard = ({ data }) => {
 
       // Tính tổng credit và debit
       const totalCredit = data.reduce((sum, item) => {
-        const creditValue = parseFloat(
-          item.credit?.replace(/[,\s₫]/g, "") || 0
-        );
-        return sum + (isNaN(creditValue) ? 0 : creditValue);
+        return sum + parseAmount(item.credit);
       }, 0);
 
       const totalDebit = data.reduce((sum, item) => {
-        const debitValue = parseFloat(item.debit?.replace(/[,\s₫]/g, "") || 0);
-        return sum + (isNaN(debitValue) ? 0 : debitValue);
+        return sum + parseAmount(item.debit);
       }, 0);
 
       // Tính số lượng giao dịch có credit và debit
       const creditTransactions = data.filter((item) => {
-        const creditValue = parseFloat(
-          item.credit?.replace(/[,\s₫]/g, "") || 0
-        );
-        return !isNaN(creditValue) && creditValue > 0;
+        const creditValue = parseAmount(item.credit);
+        return creditValue > 0;
       }).length;
 
       const debitTransactions = data.filter((item) => {
-        const debitValue = parseFloat(item.debit?.replace(/[,\s₫]/g, "") || 0);
-        return !isNaN(debitValue) && debitValue > 0;
+        const debitValue = parseAmount(item.debit);
+        return debitValue > 0;
       }).length;
 
       // Tính top donors (người gửi tiền nhiều nhất)
       const donors = {};
       data.forEach((item) => {
-        const creditValue = parseFloat(
-          item.credit?.replace(/[,\s₫]/g, "") || 0
-        );
-        if (!isNaN(creditValue) && creditValue > 0) {
+        const creditValue = parseAmount(item.credit);
+        if (creditValue > 0) {
           // Trích xuất tên từ detail (giả sử format: "Từ: [Tên] - [Nội dung]")
           const detail = item.detail || "";
           const nameMatch = detail.match(/Từ:\s*([^-]+)/);
@@ -91,8 +93,8 @@ const Dashboard = ({ data }) => {
       // Tính top recipients (người nhận tiền nhiều nhất)
       const recipients = {};
       data.forEach((item) => {
-        const debitValue = parseFloat(item.debit?.replace(/[,\s₫]/g, "") || 0);
-        if (!isNaN(debitValue) && debitValue > 0) {
+        const debitValue = parseAmount(item.debit);
+        if (debitValue > 0) {
           const detail = item.detail || "";
           const nameMatch = detail.match(/Đến:\s*([^-]+)/);
           const name = nameMatch ? nameMatch[1].trim() : "Không xác định";
@@ -118,19 +120,15 @@ const Dashboard = ({ data }) => {
           const dateParts = dateStr.split("/");
           if (dateParts.length === 3) {
             const month = `${dateParts[1]}/${dateParts[2]}`; // MM/YYYY
-            const creditValue = parseFloat(
-              item.credit?.replace(/[,\s₫]/g, "") || 0
-            );
-            const debitValue = parseFloat(
-              item.debit?.replace(/[,\s₫]/g, "") || 0
-            );
+            const creditValue = parseAmount(item.credit);
+            const debitValue = parseAmount(item.debit);
 
             if (!monthlyStats[month]) {
               monthlyStats[month] = { credit: 0, debit: 0, count: 0 };
             }
 
-            monthlyStats[month].credit += isNaN(creditValue) ? 0 : creditValue;
-            monthlyStats[month].debit += isNaN(debitValue) ? 0 : debitValue;
+            monthlyStats[month].credit += creditValue;
+            monthlyStats[month].debit += debitValue;
             monthlyStats[month].count += 1;
           }
         }
