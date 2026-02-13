@@ -11,6 +11,20 @@ import Toast from "./components/Toast";
 import TransactionDetail from "./components/TransactionDetail";
 import SearchHistory from "./components/SearchHistory";
 
+const resolveApiBaseUrl = () => {
+  const envUrl = process.env.REACT_APP_API_URL;
+  if (envUrl && envUrl.trim()) {
+    return envUrl.trim();
+  }
+
+  const { hostname } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return "http://127.0.0.1:10000";
+  }
+
+  return "https://transation-report.onrender.com";
+};
+
 function App() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -75,9 +89,7 @@ function App() {
   const handleLoadAllData = async () => {
     setLoading(true);
     try {
-      const API_URL =
-        process.env.REACT_APP_API_URL ||
-        "https://transation-report.onrender.com";
+      const API_URL = resolveApiBaseUrl();
       console.log("Loading dashboard data from:", `${API_URL}/api/query`);
 
       const response = await axios.get(`${API_URL}/api/query`, {
@@ -92,7 +104,7 @@ function App() {
       } else {
         showToast(
           `Đã tải ${response.data.length} giao dịch cho dashboard`,
-          "success"
+          "success",
         );
       }
     } catch (error) {
@@ -107,9 +119,7 @@ function App() {
     setLoading(true);
 
     try {
-      const API_URL =
-        process.env.REACT_APP_API_URL ||
-        "https://transation-report.onrender.com";
+      const API_URL = resolveApiBaseUrl();
       const response = await axios.get(`${API_URL}/api/query`, {
         params: searchParams,
         timeout: 10000, // 10 seconds timeout
