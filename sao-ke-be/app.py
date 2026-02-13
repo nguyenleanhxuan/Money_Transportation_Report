@@ -34,11 +34,8 @@ def create_app():
             'version': '1.0.0',
             'endpoints': {
                 'search': '/api/query',
-                'import_mongodb': '/api/import-mongodb',
-                'clear_mongodb': '/api/clear-mongodb',
                 'stats': '/api/stats',
-                'health': '/api/health',
-                'mongodb_status': '/api/mongodb-status'
+                'health': '/api/health'
             }
         }
     
@@ -80,8 +77,5 @@ if __name__ == '__main__':
     port = Config.PORT
     
     logger.info(f"Starting server on port {port}")
-    logger.info(f"MongoDB URI: {Config.MONGODB_URI}")
-    logger.info(f"MongoDB Database: {Config.MONGODB_DATABASE}")
-    logger.info(f"MongoDB Collection: {Config.MONGODB_COLLECTION}")
     
     app.run(host='0.0.0.0', port=port, debug=Config.FLASK_DEBUG)

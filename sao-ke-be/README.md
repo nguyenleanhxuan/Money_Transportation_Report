@@ -1,6 +1,6 @@
 # Sao Kê Backend API
 
-Backend API cho hệ thống tra cứu sao kê chuyển khoản, được xây dựng bằng Flask và MongoDB.
+Backend API cho hệ thống tra cứu sao kê chuyển khoản, được xây dựng bằng Flask và xử lý dữ liệu CSV.
 
 ## Cấu trúc dự án
 
@@ -13,7 +13,6 @@ sao-ke-be/
 ├── services/             # Chứa logic nghiệp vụ
 │   ├── __init__.py
 │   ├── service.py       # Xử lý dữ liệu CSV (legacy)
-│   └── mongodb_service.py # Xử lý dữ liệu MongoDB
 ├── chuyen_khoan.csv     # File dữ liệu giao dịch (để import)
 ├── requirements.txt     # Các thư viện cần thiết
 └── README.md           # File này
@@ -76,22 +75,7 @@ GET /api/query?name=nguyen&amount=1000000&content=chuyen tien
 ]
 ```
 
-### 2. Import dữ liệu vào MongoDB
-
-**POST** `/api/import-mongodb`
-
-Import dữ liệu từ file CSV vào MongoDB.
-
-**Response:**
-
-```json
-{
-  "message": "Đã import 1000 records vào MongoDB thành công",
-  "imported_count": 1000
-}
-```
-
-### 3. Thống kê dữ liệu
+### 2. Thống kê dữ liệu
 
 **GET** `/api/stats`
 
@@ -111,7 +95,7 @@ Lấy thống kê cơ bản về dữ liệu.
 }
 ```
 
-### 4. Health Check
+### 3. Health Check
 
 **GET** `/api/health`
 
@@ -123,7 +107,9 @@ Kiểm tra trạng thái của service.
 {
   "status": "healthy",
   "message": "Service đang hoạt động bình thường",
-  "data_loaded": true
+  "csv_service": {
+    "available": true
+  }
 }
 ```
 

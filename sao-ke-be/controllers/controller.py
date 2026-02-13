@@ -1,8 +1,6 @@
 from flask import Blueprint, request, jsonify
-# from services.mongodb_service import MongoDBService
 from services.service import SaoKeService
 import logging
-from config import Config
 
 # Cấu hình logging
 logging.basicConfig(level=logging.INFO)
@@ -12,15 +10,7 @@ logger = logging.getLogger(__name__)
 sao_ke_blueprint = Blueprint('sao_ke', __name__)
 
 # Khởi tạo services
-mongodb_service = None
 csv_service = None
-
-# MongoDB is disabled for local CSV runs.
-# try:
-#     mongodb_service = MongoDBService()
-#     logger.info("MongoDB service initialized successfully")
-# except Exception as e:
-#     logger.error(f"MongoDB service initialization failed: {e}")
 
 try:
     csv_service = SaoKeService()
@@ -56,14 +46,6 @@ def query():
         if not any([name, amount, content, dateFrom, dateTo, creditFrom, creditTo, debitFrom, debitTo]):
             print("DEBUG - No search criteria provided, but continuing anyway for testing")
         
-        # MongoDB search is disabled for local CSV runs.
-        # if mongodb_service:
-        #     logger.info("Using MongoDB service for search")
-        #     results = mongodb_service.search_transactions(
-        #         name, amount, content, dateFrom, dateTo, creditFrom, creditTo, debitFrom, debitTo
-        #     )
-        #     return jsonify(results)
-
         if not csv_service:
             return jsonify({
                 'error': 'CSV service không khả dụng'
@@ -81,71 +63,12 @@ def query():
         return jsonify({
             'error': 'Có lỗi xảy ra trong quá trình xử lý yêu cầu'
         }), 500
-
-
-
-@sao_ke_blueprint.route('/import-mongodb', methods=['POST'])
-def import_to_mongodb():
-    """
-    API endpoint để import dữ liệu từ CSV vào MongoDB
-    """
-    try:
-        if not mongodb_service:
-            return jsonify({
-                'error': 'MongoDB service không khả dụng'
-            }), 500
-        
-        logger.info("Import to MongoDB request received")
-        return jsonify({
-            'message': 'Import feature temporarily disabled',
-            'imported_count': 0
-        }), 200
-        
-    except Exception as e:
-        logger.error(f"Error in import-mongodb endpoint: {str(e)}")
-        return jsonify({
-            'error': f'Lỗi khi import dữ liệu vào MongoDB: {str(e)}'
-        }), 500
-
-@sao_ke_blueprint.route('/clear-mongodb', methods=['POST'])
-def clear_mongodb():
-    """
-    API endpoint để xóa tất cả dữ liệu trong MongoDB
-    """
-    try:
-        if not mongodb_service:
-            return jsonify({
-                'error': 'MongoDB service không khả dụng'
-            }), 500
-        
-        logger.info("Clear MongoDB request received")
-        
-        # Xóa tất cả documents
-        result = mongodb_service.collection.delete_many({})
-        
-        return jsonify({
-            'message': f'Đã xóa {result.deleted_count} records từ MongoDB',
-            'deleted_count': result.deleted_count
-        }), 200
-        
-    except Exception as e:
-        logger.error(f"Error in clear-mongodb endpoint: {str(e)}")
-        return jsonify({
-            'error': f'Lỗi khi xóa dữ liệu MongoDB: {str(e)}'
-        }), 500
-
 @sao_ke_blueprint.route('/stats', methods=['GET'])
 def get_statistics():
     """
     API endpoint để lấy thống kê về dữ liệu
     """
     try:
-        # MongoDB stats is disabled for local CSV runs.
-        # if mongodb_service:
-        #     logger.info("Using MongoDB service for statistics")
-        #     stats = mongodb_service.get_statistics()
-        #     return jsonify(stats), 200
-
         if not csv_service:
             return jsonify({
                 'error': 'CSV service không khả dụng'
@@ -170,28 +93,10 @@ def health_check():
         health_status = {
             'status': 'healthy',
             'message': 'Service đang hoạt động bình thường',
-            'mongodb_service': {
-                'available': False,
-                'status': 'not_initialized'
-            },
             'csv_service': {
                 'available': csv_service is not None
             }
         }
-        
-        # MongoDB status check is disabled for local CSV runs.
-        # if mongodb_service:
-        #     try:
-        #         mongo_status = mongodb_service.get_connection_status()
-        #         health_status['mongodb_service']['available'] = True
-        #         health_status['mongodb_service']['status'] = mongo_status['status']
-        #         health_status['mongodb_service']['database'] = mongo_status.get('database')
-        #         health_status['mongodb_service']['collection'] = mongo_status.get('collection')
-        #         health_status['mongodb_service']['total_documents'] = mongo_status.get('total_documents')
-        #     except Exception as e:
-        #         health_status['mongodb_service']['available'] = False
-        #         health_status['mongodb_service']['status'] = 'error'
-        #         health_status['mongodb_service']['error'] = str(e)
 
         if not csv_service:
             health_status['status'] = 'unhealthy'
@@ -208,24 +113,3 @@ def health_check():
             'error': str(e)
         }), 500
 
-@sao_ke_blueprint.route('/mongodb-status', methods=['GET'])
-def mongodb_status():
-    """
-    API endpoint để kiểm tra trạng thái MongoDB
-    """
-    try:
-        if not mongodb_service:
-            return jsonify({
-                'status': 'not_available',
-                'message': 'MongoDB service không được khởi tạo'
-            }), 503
-        
-        status = mongodb_service.get_connection_status()
-        return jsonify(status), 200
-        
-    except Exception as e:
-        logger.error(f"Error in mongodb-status endpoint: {str(e)}")
-        return jsonify({
-            'status': 'error',
-            'error': str(e)
-        }), 500 
